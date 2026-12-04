@@ -75,7 +75,12 @@ let state='start',x,tx,items,parts,score,got,lives,left,combo,spawn,hurt,joy,bea
 function reset(){st=0;x=tx=W/2;items=[];parts=[];score=0;got=0;lives=3;left=TIME;combo=0;spawn=.5;hurt=0;joy=0;step=0}
 reset();
 let level=1,entry={score:0,lives:3};
-function start(){reset();level=1;initAudio();state='play'}
+const sent={};
+function track(name){
+  if(sent[name]||!window.goatcounter||!window.goatcounter.count)return;
+  sent[name]=true;try{window.goatcounter.count({path:name,title:name,event:true})}catch(e){}
+}
+function start(){track('play');reset();level=1;initAudio();state='play'}
 
 /* ---------- livello 2 ---------- */
 const FALL=1.7,LEAD=2.2,END=32,NEED=100;
@@ -372,6 +377,7 @@ function draw(){
     text('Prendi '+GOAL+' vinili in '+TIME+' secondi',W/2,y+H*.135,17);
     text('Evita il carbone!',W/2,y+H*.18,18,'#b3202a');
     button('PLAY ▶');
+    text('Statistiche anonime, senza cookie',W/2,H*.78+48,13,'#4a3728');
   }else{
     if(level===2){draw2();hud2()}
     else if(level===3){g.save();if(shake>0)g.translate((Math.random()-.5)*14*shake,(Math.random()-.5)*14*shake);draw3();g.restore();hud2()}
@@ -413,13 +419,16 @@ addEventListener('keydown',e=>{keys[e.key]=true;if((e.key==='Enter'||e.key===' '
 addEventListener('keyup',e=>keys[e.key]=false);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='pause';if(ac)ac.suspend()}});
 
-let last=performance.now();
+let last=performance.now(),prev=state;
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  const was=state;update(dt);if(was==='play'&&state!=='play')endedAt=now;
+  update(dt);
+  if(prev==='play'&&(state==='won'||state==='lost')){endedAt=now;if(state==='won')track('livello-'+level+'-superato')}
+  prev=state;
   schedule();draw();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 </script>
+<script data-goatcounter="https://gianlucas.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
